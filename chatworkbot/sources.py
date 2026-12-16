@@ -31,7 +31,7 @@ def truncate(text: str, limit: int) -> str:
 
 
 def clean_text(text: str, limit: int | None = None) -> str:
-    text = _WS_RE.sub(" ", _TAG_RE.sub(" ", html.unescape(text or ""))).strip()
+    text = _WS_RE.sub(" ", html.unescape(_TAG_RE.sub(" ", text or ""))).strip()
     return text if limit is None else truncate(text, limit)
 
 

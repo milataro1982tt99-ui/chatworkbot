@@ -15,7 +15,7 @@ NOW = datetime(2026, 12, 16, 0, 0, tzinfo=timezone.utc)
 
 RSS = b"""<?xml version="1.0"?><rss version="2.0"><channel><title>t</title>
 <item><title>Claude Code new release</title><link>https://ex.com/new</link>
-<description>&lt;p&gt;Agent <b>coding</b>&lt;/p&gt;</description>
+<description>&lt;p&gt;Agent &lt;b&gt;coding&lt;/b&gt;&lt;/p&gt;</description>
 <pubDate>Tue, 15 Dec 2026 12:00:00 GMT</pubDate></item>
 <item><title>Cooking recipes</title><link>https://ex.com/cook</link>
 <pubDate>Tue, 15 Dec 2026 13:00:00 GMT</pubDate></item>
@@ -196,7 +196,7 @@ def test_fetch_feed_applies_max_items_after_excluding_posted(monkeypatch):
 
 
 def test_fetch_feed_keeps_escaped_code_in_summary(monkeypatch):
-    rss = RSS.replace(b"&lt;p&gt;Agent <b>coding</b>&lt;/p&gt;", b"use &amp;lt;div&amp;gt; claude")
+    rss = RSS.replace(b"&lt;p&gt;Agent &lt;b&gt;coding&lt;/b&gt;&lt;/p&gt;", b"use &amp;lt;div&amp;gt; claude")
     monkeypatch.setattr(sources.requests, "get", lambda *a, **k: FakeResp(content=rss))
     got = sources.fetch_feed({"name": "F", "url": "u", "keywords": ["claude"]}, NOW - timedelta(days=2))
     assert got[0].summary == "use <div> claude"
