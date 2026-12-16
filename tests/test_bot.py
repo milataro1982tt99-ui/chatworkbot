@@ -111,6 +111,12 @@ def test_format_digest():
     )
 
 
+def test_format_digest_neutralizes_chatwork_tags():
+    a = Article("[toall][To:123] hi", "https://ex.com/x", "src", NOW, "")
+    body = format_digest([summarizer.DigestItem(a, "[info]x[/info]")], datetime(2026, 12, 16))
+    assert "[toall]" not in body and "[To:123]" not in body and "［info］x［/info］" in body
+
+
 def test_chatwork_client(monkeypatch):
     captured = {}
 
