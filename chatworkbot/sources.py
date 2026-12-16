@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 USER_AGENT = "chatworkbot/1.0 (+https://github.com/milataro1982tt99-ui/chatworkbot)"
 _TAG_RE = re.compile(r"<[^>]+>")
 _WS_RE = re.compile(r"\s+")
+SUMMARY_LIMIT = 400
 
 
 @dataclass
@@ -24,9 +25,9 @@ class Article:
     summary: str = ""
 
 
-def clean_text(text: str, limit: int = 400) -> str:
+def clean_text(text: str, limit: int | None = None) -> str:
     text = _WS_RE.sub(" ", _TAG_RE.sub(" ", html.unescape(text or ""))).strip()
-    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+    return text if limit is None or len(text) <= limit else text[:limit].rstrip() + "…"
 
 
 def _published(entry) -> datetime | None:
@@ -73,7 +74,10 @@ def fetch_feed(feed: dict, since: datetime, timeout: float = 20) -> list[Article
         if a.published and a.published >= since and _matches(a, feed.get("keywords", []))
     ]
     articles.sort(key=lambda a: a.published, reverse=True)
-    return articles[: feed.get("max_items", 10)]
+    articles = articles[: feed.get("max_items", 10)]
+    for a in articles:
+        a.summary = clean_text(a.summary, limit=SUMMARY_LIMIT)
+    return articles
 
 
 def fetch_all(feeds: list[dict], since: datetime) -> list[Article]:

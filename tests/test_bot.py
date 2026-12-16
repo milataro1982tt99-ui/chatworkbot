@@ -177,3 +177,12 @@ def test_select_falls_back_on_malformed_ai_response(monkeypatch):
     monkeypatch.setattr(summarizer.requests, "post", lambda *a, **k: FakeResp(resp))
     items = summarizer.select([article(0)], 5, api_key="k")
     assert [i.article.url for i in items] == ["https://ex.com/0"]
+
+
+def test_fetch_feed_matches_keywords_beyond_summary_limit(monkeypatch):
+    long_desc = "x " * 300 + "Claude"
+    rss = RSS.replace(b"<title>Cooking recipes</title>", b"<title>Cooking recipes</title><description>" + long_desc.encode() + b"</description>")
+    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: FakeResp(content=rss))
+    got = sources.fetch_feed({"name": "F", "url": "u", "keywords": ["claude"]}, NOW - timedelta(days=2))
+    assert "https://ex.com/cook" in [a.url for a in got]
+    assert all(len(a.summary) <= sources.SUMMARY_LIMIT + 1 for a in got)
