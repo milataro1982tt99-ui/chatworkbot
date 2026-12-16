@@ -28,7 +28,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: data/state.json
-          key: posted-state-${{ github.run_id }}
+          key: posted-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: posted-state-
 
       - name: Post digest
@@ -43,4 +43,4 @@ jobs:
         if: hashFiles('data/state.json') != ''
         with:
           path: data/state.json
-          key: posted-state-${{ github.run_id }}
+          key: posted-state-${{ github.run_id }}-${{ github.run_attempt }}
