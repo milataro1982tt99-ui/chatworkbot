@@ -64,9 +64,11 @@ def ai_select(
     )
     resp.raise_for_status()
     content = json.loads(resp.json()["choices"][0]["message"]["content"])
+    if not isinstance(content.get("items"), list):
+        raise ValueError(f"Unexpected AI response: {content!r}")
     items: list[DigestItem] = []
     used: set[int] = set()
-    for item in content.get("items", []):
+    for item in content["items"]:
         idx = item.get("index")
         if isinstance(idx, int) and 0 <= idx < len(articles) and idx not in used:
             used.add(idx)

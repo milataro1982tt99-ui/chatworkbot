@@ -170,3 +170,10 @@ def test_fallback_select_round_robins_sources():
     a.append(Article("c", "https://ex.com/c", "C", NOW - timedelta(hours=9), ""))
     got = [i.article.url for i in summarizer.fallback_select(a, 4)]
     assert got == ["https://ex.com/A0", "https://ex.com/B0", "https://ex.com/c", "https://ex.com/A1"]
+
+
+def test_select_falls_back_on_malformed_ai_response(monkeypatch):
+    resp = {"choices": [{"message": {"content": '{"result": []}'}}]}
+    monkeypatch.setattr(summarizer.requests, "post", lambda *a, **k: FakeResp(resp))
+    items = summarizer.select([article(0)], 5, api_key="k")
+    assert [i.article.url for i in items] == ["https://ex.com/0"]
