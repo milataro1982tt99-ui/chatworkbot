@@ -193,3 +193,10 @@ def test_fetch_feed_applies_max_items_after_excluding_posted(monkeypatch):
     feed = {"name": "F", "url": "u", "max_items": 1}
     got = sources.fetch_feed(feed, NOW - timedelta(days=2), exclude={"https://ex.com/cook"})
     assert [a.url for a in got] == ["https://ex.com/new"]
+
+
+def test_fetch_feed_keeps_escaped_code_in_summary(monkeypatch):
+    rss = RSS.replace(b"&lt;p&gt;Agent <b>coding</b>&lt;/p&gt;", b"use &amp;lt;div&amp;gt; claude")
+    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: FakeResp(content=rss))
+    got = sources.fetch_feed({"name": "F", "url": "u", "keywords": ["claude"]}, NOW - timedelta(days=2))
+    assert got[0].summary == "use <div> claude"

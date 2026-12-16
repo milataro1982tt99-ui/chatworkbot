@@ -26,9 +26,13 @@ class Article:
     summary: str = ""
 
 
+def truncate(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
 def clean_text(text: str, limit: int | None = None) -> str:
     text = _WS_RE.sub(" ", _TAG_RE.sub(" ", html.unescape(text or ""))).strip()
-    return text if limit is None or len(text) <= limit else text[:limit].rstrip() + "…"
+    return text if limit is None else truncate(text, limit)
 
 
 def _published(entry) -> datetime | None:
@@ -80,7 +84,7 @@ def fetch_feed(feed: dict, since: datetime, exclude: Container[str] = (), timeou
     articles.sort(key=lambda a: a.published, reverse=True)
     articles = articles[: feed.get("max_items", 10)]
     for a in articles:
-        a.summary = clean_text(a.summary, limit=SUMMARY_LIMIT)
+        a.summary = truncate(a.summary, SUMMARY_LIMIT)
     return articles
 
 
