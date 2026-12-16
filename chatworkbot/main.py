@@ -35,7 +35,7 @@ def run(args, env=os.environ, now: datetime | None = None) -> int:
 
     feeds = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["feeds"]
     store = PostedStore(Path(args.state))
-    candidates = [a for a in sources.fetch_all(feeds, now - timedelta(hours=args.hours)) if a.url not in store]
+    candidates = sources.fetch_all(feeds, now - timedelta(hours=args.hours), exclude=store)
     logger.info("%d candidate articles", len(candidates))
     if not candidates:
         logger.info("No new articles; nothing to post")

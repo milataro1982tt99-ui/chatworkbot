@@ -141,7 +141,7 @@ def test_chatwork_client(monkeypatch):
 def run_env(tmp_path, monkeypatch):
     config = tmp_path / "feeds.yaml"
     config.write_text("feeds:\n  - name: F\n    url: u\n", encoding="utf-8")
-    monkeypatch.setattr(bot_main.sources, "fetch_all", lambda feeds, since: [article(0), article(1)])
+    monkeypatch.setattr(bot_main.sources, "fetch_all", lambda feeds, since, exclude: [a for a in (article(0), article(1)) if a.url not in exclude])
     posted = []
     monkeypatch.setattr(bot_main.ChatworkClient, "post_message", lambda self, room, body: posted.append((room, body)) or "1")
     args = bot_main.parse_args(["--config", str(config), "--state", str(tmp_path / "state.json")])
@@ -186,3 +186,10 @@ def test_fetch_feed_matches_keywords_beyond_summary_limit(monkeypatch):
     got = sources.fetch_feed({"name": "F", "url": "u", "keywords": ["claude"]}, NOW - timedelta(days=2))
     assert "https://ex.com/cook" in [a.url for a in got]
     assert all(len(a.summary) <= sources.SUMMARY_LIMIT + 1 for a in got)
+
+
+def test_fetch_feed_applies_max_items_after_excluding_posted(monkeypatch):
+    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: FakeResp(content=RSS))
+    feed = {"name": "F", "url": "u", "max_items": 1}
+    got = sources.fetch_feed(feed, NOW - timedelta(days=2), exclude={"https://ex.com/cook"})
+    assert [a.url for a in got] == ["https://ex.com/new"]

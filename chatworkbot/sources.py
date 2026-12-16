@@ -2,6 +2,7 @@ import calendar
 import html
 import logging
 import re
+from collections.abc import Container
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -65,13 +66,16 @@ def parse_feed(content: bytes, feed: dict) -> list[Article]:
     return articles
 
 
-def fetch_feed(feed: dict, since: datetime, timeout: float = 20) -> list[Article]:
+def fetch_feed(feed: dict, since: datetime, exclude: Container[str] = (), timeout: float = 20) -> list[Article]:
     resp = requests.get(feed["url"], headers={"User-Agent": USER_AGENT}, timeout=timeout)
     resp.raise_for_status()
     articles = [
         a
         for a in parse_feed(resp.content, feed)
-        if a.published and a.published >= since and _matches(a, feed.get("keywords", []))
+        if a.published
+        and a.published >= since
+        and a.url not in exclude
+        and _matches(a, feed.get("keywords", []))
     ]
     articles.sort(key=lambda a: a.published, reverse=True)
     articles = articles[: feed.get("max_items", 10)]
@@ -80,12 +84,12 @@ def fetch_feed(feed: dict, since: datetime, timeout: float = 20) -> list[Article
     return articles
 
 
-def fetch_all(feeds: list[dict], since: datetime) -> list[Article]:
+def fetch_all(feeds: list[dict], since: datetime, exclude: Container[str] = ()) -> list[Article]:
     seen: set[str] = set()
     result: list[Article] = []
     for feed in feeds:
         try:
-            articles = fetch_feed(feed, since)
+            articles = fetch_feed(feed, since, exclude)
         except Exception as e:  # 1つの情報源の失敗で全体を止めない
             logger.warning("Failed to fetch %s: %s", feed["name"], e)
             continue
