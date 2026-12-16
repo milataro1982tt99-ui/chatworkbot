@@ -1,0 +1,46 @@
+name: Post AI news digest
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 毎日 09:00 JST
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "投稿せずにログへ出力する"
+        type: boolean
+        default: false
+
+concurrency:
+  group: digest
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      # 投稿済みURLの記録を前回の実行から引き継ぐ
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/state.json
+          key: posted-state-${{ github.run_id }}
+          restore-keys: posted-state-
+
+      - name: Post digest
+        env:
+          CHATWORK_API_TOKEN: ${{ secrets.CHATWORK_API_TOKEN }}
+          CHATWORK_ROOM_ID: ${{ secrets.CHATWORK_ROOM_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: python -m chatworkbot.main ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - uses: actions/cache/save@v4
+        if: hashFiles('data/state.json') != ''
+        with:
+          path: data/state.json
+          key: posted-state-${{ github.run_id }}

@@ -1,0 +1,49 @@
+# 収集する情報源。keywords を指定すると、タイトルか本文にいずれかを含む記事だけを対象にします。
+feeds:
+  # ツールのリリース情報
+  - name: Claude Code Releases
+    url: https://github.com/anthropics/claude-code/releases.atom
+    max_items: 3
+  - name: OpenAI Codex Releases
+    url: https://github.com/openai/codex/releases.atom
+    max_items: 3
+  - name: Cline Releases
+    url: https://github.com/cline/cline/releases.atom
+    max_items: 3
+  - name: Aider Releases
+    url: https://github.com/Aider-AI/aider/releases.atom
+    max_items: 3
+
+  # 公式ブログ
+  - name: GitHub Blog (AI & ML)
+    url: https://github.blog/ai-and-ml/feed/
+  - name: OpenAI News
+    url: https://openai.com/news/rss.xml
+    keywords: [codex, agent, developer, api, coding, code]
+  - name: Google AI Blog
+    url: https://blog.google/technology/ai/rss/
+    keywords: [gemini code, jules, developer, agent, coding, code]
+
+  # 日本語コミュニティ
+  - name: Zenn (Claude Code)
+    url: https://zenn.dev/topics/claudecode/feed
+  - name: Zenn (Cursor)
+    url: https://zenn.dev/topics/cursor/feed
+  - name: Zenn (AIエージェント)
+    url: https://zenn.dev/topics/aiagent/feed
+  - name: Zenn (GitHub Copilot)
+    url: https://zenn.dev/topics/githubcopilot/feed
+  - name: Zenn (Devin)
+    url: https://zenn.dev/topics/devin/feed
+  - name: Qiita (Claude Code)
+    url: https://qiita.com/tags/claudecode/feed
+  - name: Qiita (Cursor)
+    url: https://qiita.com/tags/cursor/feed
+  - name: Qiita (AIエージェント)
+    url: https://qiita.com/tags/aiagent/feed
+
+  # 海外の話題
+  - name: Hacker News (Claude Code)
+    url: https://hnrss.org/newest?q=Claude+Code&points=50
+  - name: Hacker News (Cursor)
+    url: https://hnrss.org/newest?q=Cursor+AI&points=50

@@ -1,0 +1,93 @@
+import calendar
+import html
+import logging
+import re
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+import feedparser
+import requests
+
+logger = logging.getLogger(__name__)
+
+USER_AGENT = "chatworkbot/1.0 (+https://github.com/milataro1982tt99-ui/chatworkbot)"
+_TAG_RE = re.compile(r"<[^>]+>")
+_WS_RE = re.compile(r"\s+")
+
+
+@dataclass
+class Article:
+    title: str
+    url: str
+    source: str
+    published: datetime | None = None
+    summary: str = ""
+
+
+def clean_text(text: str, limit: int = 400) -> str:
+    text = _WS_RE.sub(" ", _TAG_RE.sub(" ", html.unescape(text or ""))).strip()
+    return text if len(text) <= limit else text[:limit].rstrip() + "…"
+
+
+def _published(entry) -> datetime | None:
+    for key in ("published_parsed", "updated_parsed"):
+        parsed = entry.get(key)
+        if parsed:
+            return datetime.fromtimestamp(calendar.timegm(parsed), tz=timezone.utc)
+    return None
+
+
+def _matches(article: Article, keywords: list[str]) -> bool:
+    if not keywords:
+        return True
+    haystack = f"{article.title} {article.summary}".lower()
+    return any(k.lower() in haystack for k in keywords)
+
+
+def parse_feed(content: bytes, feed: dict) -> list[Article]:
+    parsed = feedparser.parse(content)
+    articles = []
+    for entry in parsed.entries:
+        url = entry.get("link")
+        title = clean_text(entry.get("title", ""), limit=200)
+        if not url or not title:
+            continue
+        articles.append(
+            Article(
+                title=title,
+                url=url,
+                source=feed["name"],
+                published=_published(entry),
+                summary=clean_text(entry.get("summary", "")),
+            )
+        )
+    return articles
+
+
+def fetch_feed(feed: dict, since: datetime, timeout: float = 20) -> list[Article]:
+    resp = requests.get(feed["url"], headers={"User-Agent": USER_AGENT}, timeout=timeout)
+    resp.raise_for_status()
+    articles = [
+        a
+        for a in parse_feed(resp.content, feed)
+        if a.published and a.published >= since and _matches(a, feed.get("keywords", []))
+    ]
+    articles.sort(key=lambda a: a.published, reverse=True)
+    return articles[: feed.get("max_items", 10)]
+
+
+def fetch_all(feeds: list[dict], since: datetime) -> list[Article]:
+    seen: set[str] = set()
+    result: list[Article] = []
+    for feed in feeds:
+        try:
+            articles = fetch_feed(feed, since)
+        except Exception as e:  # 1つの情報源の失敗で全体を止めない
+            logger.warning("Failed to fetch %s: %s", feed["name"], e)
+            continue
+        logger.info("%s: %d new articles", feed["name"], len(articles))
+        for a in articles:
+            if a.url not in seen:
+                seen.add(a.url)
+                result.append(a)
+    return result
