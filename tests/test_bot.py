@@ -82,7 +82,7 @@ def test_fetch_feed_parses_cisa_kev(monkeypatch):
     got = sources.fetch_feed({"name": "KEV", "type": "cisa_kev", "url": "u"}, NOW - timedelta(days=2))
     assert [(a.title, a.url, a.summary) for a in got] == [
         ("CVE-2026-1 Acme Box: Acme Box RCE", "https://nvd.nist.gov/vuln/detail/CVE-2026-1",
-         "Remote code execution. 対処: Apply updates.")
+         "対処: Apply updates. 概要: Remote code execution.")
     ]
 
 

@@ -84,7 +84,7 @@ def parse_cisa_kev(content: bytes, feed: dict) -> list[Article]:
                 url=f"https://nvd.nist.gov/vuln/detail/{cve}",
                 source=feed["name"],
                 published=datetime.strptime(v["dateAdded"], "%Y-%m-%d").replace(tzinfo=timezone.utc),
-                summary=clean_text(f"{v.get('shortDescription', '')} 対処: {v.get('requiredAction', '')}"),
+                summary=clean_text(f"対処: {v.get('requiredAction', '')} 概要: {v.get('shortDescription', '')}"),
             )
         )
     return articles
