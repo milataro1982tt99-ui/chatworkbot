@@ -72,6 +72,32 @@ def test_store_roundtrip_and_prune(tmp_path):
     assert "https://new" in reloaded and "https://old" not in reloaded
 
 
+def test_fetch_feed_parses_cisa_kev(monkeypatch):
+    kev = {"vulnerabilities": [
+        {"cveID": "CVE-2026-1", "vendorProject": "Acme", "product": "Box", "vulnerabilityName": "Acme Box RCE",
+         "dateAdded": "2026-12-15", "shortDescription": "Remote code execution.", "requiredAction": "Apply updates."},
+        {"cveID": "CVE-2020-1", "vendorProject": "Old", "product": "X", "vulnerabilityName": "old", "dateAdded": "2020-01-01"},
+    ]}
+    monkeypatch.setattr(sources.requests, "get", lambda *a, **k: FakeResp(content=json.dumps(kev).encode()))
+    got = sources.fetch_feed({"name": "KEV", "type": "cisa_kev", "url": "u"}, NOW - timedelta(days=2))
+    assert [(a.title, a.url, a.summary) for a in got] == [
+        ("CVE-2026-1 Acme Box: Acme Box RCE", "https://nvd.nist.gov/vuln/detail/CVE-2026-1",
+         "Remote code execution. 対処: Apply updates.")
+    ]
+
+
+def test_ai_select_uses_custom_prompt(monkeypatch):
+    captured = {}
+
+    def fake_post(url, headers, json, timeout):
+        captured["system"] = json["messages"][0]["content"]
+        return FakeResp({"choices": [{"message": {"content": '{"items": []}'}}]})
+
+    monkeypatch.setattr(summarizer.requests, "post", fake_post)
+    summarizer.select([article(0)], 3, api_key="k", prompt="セキュリティ担当です。")
+    assert captured["system"].startswith("セキュリティ担当です。") and "最大 3 件" in captured["system"]
+
+
 def test_ai_select_parses_response_and_ignores_bad_indexes(monkeypatch):
     content = {"items": [{"index": 1, "summary": "要約B"}, {"index": 9, "summary": "x"}, {"index": 1, "summary": "dup"}]}
     captured = {}
@@ -140,7 +166,7 @@ def test_chatwork_client(monkeypatch):
 @pytest.fixture
 def run_env(tmp_path, monkeypatch):
     config = tmp_path / "feeds.yaml"
-    config.write_text("feeds:\n  - name: F\n    url: u\n", encoding="utf-8")
+    config.write_text("title: 脆弱性情報\nprompt: セキュリティ担当\nfeeds:\n  - name: F\n    url: u\n", encoding="utf-8")
     monkeypatch.setattr(bot_main.sources, "fetch_all", lambda feeds, since, exclude: [a for a in (article(0), article(1)) if a.url not in exclude])
     posted = []
     monkeypatch.setattr(bot_main.ChatworkClient, "post_message", lambda self, room, body: posted.append((room, body)) or "1")
@@ -153,6 +179,7 @@ def test_run_posts_once_and_skips_already_posted(run_env):
     env = {"CHATWORK_API_TOKEN": "t", "CHATWORK_ROOM_ID": "42"}
     assert bot_main.run(args, env, NOW) == 0
     assert len(posted) == 1 and posted[0][0] == "42" and "https://ex.com/1" in posted[0][1]
+    assert posted[0][1].startswith("[info][title]脆弱性情報 12/16")
     assert bot_main.run(args, env, NOW) == 0
     assert len(posted) == 1
 
@@ -162,7 +189,7 @@ def test_run_requires_credentials_unless_dry_run(run_env, capsys):
     assert bot_main.run(args, {}, NOW) == 2
     args.dry_run = True
     assert bot_main.run(args, {}, NOW) == 0
-    assert "AI駆動開発ニュース" in capsys.readouterr().out and not posted
+    assert "脆弱性情報" in capsys.readouterr().out and not posted
 
 
 def test_fallback_select_round_robins_sources():

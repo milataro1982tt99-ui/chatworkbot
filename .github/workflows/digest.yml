@@ -1,4 +1,4 @@
-name: Post AI news digest
+name: Post digests
 
 on:
   schedule:
@@ -16,6 +16,11 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
+    env:
+      CHATWORK_API_TOKEN: ${{ secrets.CHATWORK_API_TOKEN }}
+      CHATWORK_ROOM_ID: ${{ secrets.CHATWORK_ROOM_ID }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,20 +32,23 @@ jobs:
       # 投稿済みURLの記録を前回の実行から引き継ぐ
       - uses: actions/cache/restore@v4
         with:
-          path: data/state.json
+          path: |
+            data/state.json
+            data/security_state.json
           key: posted-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: posted-state-
 
-      - name: Post digest
-        env:
-          CHATWORK_API_TOKEN: ${{ secrets.CHATWORK_API_TOKEN }}
-          CHATWORK_ROOM_ID: ${{ secrets.CHATWORK_ROOM_ID }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-        run: python -m chatworkbot.main ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: Post AI news digest
+        run: python -m chatworkbot.main --config config/feeds.yaml --state data/state.json ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Post vulnerability digest
+        if: ${{ !cancelled() }}
+        run: python -m chatworkbot.main --config config/security.yaml --state data/security_state.json ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - uses: actions/cache/save@v4
-        if: hashFiles('data/state.json') != ''
+        if: ${{ !cancelled() && hashFiles('data/*.json') != '' }}
         with:
-          path: data/state.json
+          path: |
+            data/state.json
+            data/security_state.json
           key: posted-state-${{ github.run_id }}-${{ github.run_attempt }}

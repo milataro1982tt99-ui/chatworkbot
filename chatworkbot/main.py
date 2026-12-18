@@ -17,7 +17,7 @@ logger = logging.getLogger("chatworkbot")
 
 
 def parse_args(argv=None):
-    p = argparse.ArgumentParser(description="AI駆動開発ニュースをChatworkに投稿する")
+    p = argparse.ArgumentParser(description="RSSなどから集めたニュースのダイジェストをChatworkに投稿する")
     p.add_argument("--config", default="config/feeds.yaml")
     p.add_argument("--state", default="data/state.json")
     p.add_argument("--hours", type=int, default=26, help="何時間前までの記事を対象にするか")
@@ -33,9 +33,9 @@ def run(args, env=os.environ, now: datetime | None = None) -> int:
         logger.error("CHATWORK_API_TOKEN and CHATWORK_ROOM_ID are required (or use --dry-run)")
         return 2
 
-    feeds = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))["feeds"]
+    config = yaml.safe_load(Path(args.config).read_text(encoding="utf-8"))
     store = PostedStore(Path(args.state))
-    candidates = sources.fetch_all(feeds, now - timedelta(hours=args.hours), exclude=store)
+    candidates = sources.fetch_all(config["feeds"], now - timedelta(hours=args.hours), exclude=store)
     logger.info("%d candidate articles", len(candidates))
     if not candidates:
         logger.info("No new articles; nothing to post")
@@ -47,11 +47,12 @@ def run(args, env=os.environ, now: datetime | None = None) -> int:
         api_key=env.get("OPENAI_API_KEY"),
         model=env.get("OPENAI_MODEL") or "gpt-4o-mini",
         base_url=env.get("OPENAI_BASE_URL") or "https://api.openai.com/v1",
+        prompt=config.get("prompt"),
     )
     if not items:
         logger.info("No relevant articles selected; nothing to post")
     else:
-        body = format_digest(items, now.astimezone(JST))
+        body = format_digest(items, now.astimezone(JST), config.get("title", "AI駆動開発ニュース"))
         if args.dry_run:
             print(body)
             return 0

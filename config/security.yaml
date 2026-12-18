@@ -1,0 +1,29 @@
+# 脆弱性情報のダイジェスト。書式は feeds.yaml と同じです。
+title: 脆弱性情報
+prompt: |
+  あなたはソフトウェア開発・運用チーム向けに脆弱性情報を届けるセキュリティ担当者です。
+  候補から、実際に悪用されている脆弱性、緊急度・深刻度の高い脆弱性、
+  広く使われている製品（OS、ブラウザ、ミドルウェア、ネットワーク機器、開発ツール、ライブラリ）の脆弱性を優先して選び、
+  影響を受ける製品とバージョン、想定される被害、対処方法（アップデートなど）が分かるよう日本語で要約してください。
+  同じ脆弱性についての複数の記事は1つにまとめ、脆弱性と関係の薄いニュースは除外します。
+feeds:
+  # 国内の公的機関
+  - name: JPCERT/CC 注意喚起・ニュース
+    url: https://www.jpcert.or.jp/rss/jpcert.rdf
+  - name: IPA 重要なセキュリティ情報
+    url: https://www.ipa.go.jp/security/alert-rss.rdf
+  - name: JVN
+    url: https://jvn.jp/rss/jvn.rdf
+    max_items: 5
+
+  # 米国CISAの「悪用が確認された脆弱性」カタログ
+  - name: CISA KEV
+    type: cisa_kev
+    url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    max_items: 5
+
+  # 海外ニュース
+  - name: The Hacker News
+    url: https://feeds.feedburner.com/TheHackersNews
+    keywords: [vulnerability, cve, exploit, zero-day, patch, flaw]
+    max_items: 5

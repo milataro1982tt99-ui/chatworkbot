@@ -1,5 +1,6 @@
 import calendar
 import html
+import json
 import logging
 import re
 from collections.abc import Container
@@ -70,12 +71,35 @@ def parse_feed(content: bytes, feed: dict) -> list[Article]:
     return articles
 
 
+def parse_cisa_kev(content: bytes, feed: dict) -> list[Article]:
+    """CISA Known Exploited Vulnerabilities カタログ（JSON）を記事として扱う。"""
+    articles = []
+    for v in json.loads(content).get("vulnerabilities", []):
+        cve = v.get("cveID")
+        if not cve or not v.get("dateAdded"):
+            continue
+        articles.append(
+            Article(
+                title=f"{cve} {v.get('vendorProject', '')} {v.get('product', '')}: {v.get('vulnerabilityName', '')}",
+                url=f"https://nvd.nist.gov/vuln/detail/{cve}",
+                source=feed["name"],
+                published=datetime.strptime(v["dateAdded"], "%Y-%m-%d").replace(tzinfo=timezone.utc),
+                summary=clean_text(f"{v.get('shortDescription', '')} 対処: {v.get('requiredAction', '')}"),
+            )
+        )
+    return articles
+
+
+PARSERS = {"rss": parse_feed, "cisa_kev": parse_cisa_kev}
+
+
 def fetch_feed(feed: dict, since: datetime, exclude: Container[str] = (), timeout: float = 20) -> list[Article]:
     resp = requests.get(feed["url"], headers={"User-Agent": USER_AGENT}, timeout=timeout)
     resp.raise_for_status()
+    parser = PARSERS[feed.get("type", "rss")]
     articles = [
         a
-        for a in parse_feed(resp.content, feed)
+        for a in parser(resp.content, feed)
         if a.published
         and a.published >= since
         and a.url not in exclude

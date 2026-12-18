@@ -8,7 +8,7 @@ def neutralize(text: str) -> str:
     return text.replace("[", "［").replace("]", "］")
 
 
-def format_digest(items: list[DigestItem], date: datetime) -> str:
+def format_digest(items: list[DigestItem], date: datetime, title: str = "AI駆動開発ニュース") -> str:
     """Chatworkのメッセージ記法（[info][title]...[/title]...[/info]）でダイジェストを組み立てる。"""
     blocks = []
     for i, item in enumerate(items, 1):
@@ -17,5 +17,5 @@ def format_digest(items: list[DigestItem], date: datetime) -> str:
             lines.append(neutralize(item.summary))
         lines.append(item.article.url)
         blocks.append("\n".join(lines))
-    title = f"AI駆動開発ニュース {date.month}/{date.day}（{len(items)}件）"
-    return f"[info][title]{title}[/title]" + "\n[hr]".join(blocks) + "[/info]"
+    heading = f"{title} {date.month}/{date.day}（{len(items)}件）"
+    return f"[info][title]{heading}[/title]" + "\n[hr]".join(blocks) + "[/info]"

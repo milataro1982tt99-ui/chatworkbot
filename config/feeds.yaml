@@ -1,4 +1,6 @@
-# 収集する情報源。keywords を指定すると、タイトルか本文にいずれかを含む記事だけを対象にします。
+# title: 投稿の見出し / prompt: AIによる選別・要約の方針（省略時は既定のAI駆動開発向け）
+# feeds: 収集する情報源。keywords を指定すると、タイトルか本文にいずれかを含む記事だけを対象にします。
+title: AI駆動開発ニュース
 feeds:
   # ツールのリリース情報
   - name: Claude Code Releases
