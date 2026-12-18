@@ -20,7 +20,7 @@ def parse_args(argv=None):
     p = argparse.ArgumentParser(description="RSSなどから集めたニュースのダイジェストをChatworkに投稿する")
     p.add_argument("--config", default="config/feeds.yaml")
     p.add_argument("--state", default="data/state.json")
-    p.add_argument("--hours", type=int, default=26, help="何時間前までの記事を対象にするか")
+    p.add_argument("--hours", type=int, default=48, help="何時間前までの記事を対象にするか（日付だけを配信するフィードがあるため1日より長くする）")
     p.add_argument("--max-items", type=int, default=8)
     p.add_argument("--dry-run", action="store_true", help="投稿せずに内容を表示する")
     return p.parse_args(argv)

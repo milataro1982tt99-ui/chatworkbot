@@ -72,4 +72,4 @@ export CHATWORK_API_TOKEN=... CHATWORK_ROOM_ID=... OPENAI_API_KEY=...
 python -m chatworkbot.main
 ```
 
-オプション: `--hours`（対象期間、既定26時間）、`--max-items`（最大件数、既定8件）、`--config`、`--state`。
+オプション: `--hours`（対象期間、既定48時間）、`--max-items`（最大件数、既定8件）、`--config`、`--state`。
